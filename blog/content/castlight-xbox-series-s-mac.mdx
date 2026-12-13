@@ -1,0 +1,139 @@
+---
+title: "CastLight: Playing Xbox Series S at 1440p and 60 fps on a Mac with MetalFX"
+description: "Turning an Xbox Series S (1080p 30 fps Quality Mode) into sharp 1440p 60 fps gameplay on Apple Silicon using MetalFX Spatial, FidelityFX RCAS (×2.0–2.8 sharpness in ~2.5 ms GPU time), and VideoToolbox ML frame generation."
+date: "2026-12-13"
+tags: ["macOS", "MetalFX", "Xbox Series S", "Swift", "HDMI Capture", "VideoToolbox", "Gaming"]
+readTime: "7 min read"
+author: "Kanak Dahake Jr"
+featured: true
+coverImage: "/blog/castlight-xbox-series-s-mac/series-s-pipeline.jpg"
+cardImage: "/blog/castlight-xbox-series-s-mac/split-comparison.jpg"
+---
+
+![Architecture: Xbox Series S 1080p 30 fps over USB 3.0 HDMI capture into Mac Apple Silicon GPU running MetalFX Spatial, FidelityFX RCAS, and Apple ML to a sharp 2560×1440 60 fps monitor](/blog/castlight-xbox-series-s-mac/series-s-pipeline.jpg)
+
+An **Xbox Series S** is one of the best bargains in gaming, right until you plug it into a crisp `2560×1440` desktop monitor and fire up a heavy open-world game in Quality Mode:
+
+1. **Internal resolution and scaling look soft at `1440p`:** Most demanding Series S titles target `1080p` (or lower dynamic resolutions) before scaling, leaving foliage, road grit, hair, and HUD text noticeably blurry on a sharp desktop display.
+2. **Quality Mode locks games to `30 fps`:** Even over a `60 Hz` HDMI link, the console simply duplicates every frame twice, giving you choppy motion on camera pans.
+
+I previously tried wireless Remote Play with **[iGreenLight](https://github.com/andreencar/iGreenLight)** (a native Swift/Metal Xbox client), which proved how well Apple Silicon shaders could clean up console video — so I paired a cheap USB 3.0 HDMI capture card (`UGREEN 15389`) directly with an **Apple M4 Mac** and built **CastLight** to turn the Mac's GPU into a zero-bloat real-time upscaler, sharpener, and `30→60 fps` frame generator.
+
+---
+
+## Live Demo: Before vs. After & Real-Time Controls
+
+<div className="video-embed">
+  <iframe
+    src="https://www.youtube.com/embed/9In5MIadRWY"
+    title="Playing Xbox Series S at 1440p on Mac (M4) with MetalFX Upscaling, RCAS & 2× Frame Gen — CastLight"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+    allowFullScreen
+  ></iframe>
+</div>
+
+*(Full `2560×1440` live capture recorded during Xbox Series S gameplay over a UGREEN 15389 USB 3.0 card: indoor shadows, outdoor texture comparison, interactive `⌘\` split-screen slider, and the `Live Picture & Audio` settings drawer — [watch on YouTube](https://youtu.be/9In5MIadRWY).)*
+
+---
+
+## The Setup & Architecture
+
+- **Console:** Xbox Series S (`1080p` @ `60 Hz` HDMI output; `30 fps` Quality Mode repeating every 2nd HDMI frame)
+- **Capture Card:** UGREEN 15389 (`MACROSILICON`, USB 3.0 at `5 Gbps`, `4:2:2` uncompressed `yuvs` + 48 kHz USB audio)
+- **Mac & Display:** Apple M4 (24 GB RAM) driving a `2560×1440` BenQ `GW2790QT` (`75 Hz`)
+
+```
+Xbox Series S (HDMI 1080p60)
+   │  UGREEN 15389 (USB 3.0 · 5 Gbps · uncompressed yuvs 4:2:2 + 48 kHz stereo)
+   ▼
+AVCaptureSession (`alwaysDiscardsLateVideoFrames = true`, post-start 60 Hz CMIO lock)
+   ├──▶ FrameGenerator (Off for min driving lag │ or 30-in-60 repeat detector + Apple ML / Optical Flow)
+   │         ▼
+   │    MetalVideoRenderer (`CVMetalTextureCache`, zero CPU readback)
+   │      ├─ Luma-guided 4:2:2 YUY2 / 4:2:0 NV12 → 10-bit `rgb10a2Unorm`
+   │      ├─ MetalFX Spatial (`MTLFXSpatialScaler` perceptual `1080p → 1440p`)
+   │      ├─ FidelityFX RCAS sharpening + 8-bit debanding + 3D `.cube` LUT
+   │      └─ Direct scanout (`framebufferOnly = true`, `maximumDrawableCount = 2`)
+   │
+   └──▶ CaptureAudioEngine (48 kHz lock-free ring buffer → auto-follows speakers / AirPods)
+```
+
+![CastLight Lobby showing UGREEN 15389 at 1920x1080 60fps, one-click presets, and the Game Motion Simulator](/blog/castlight-xbox-series-s-mac/lobby.png)
+
+*The Lobby handles device discovery, 1080p60 / 1440p30 format selection, USB audio pairing, low-lag warnings, one-click presets, and an offline GPU Game Motion Simulator.*
+
+---
+
+## 1. Visual Quality: What Actually Worked (And What I Reverted)
+
+My goal wasn't to plaster an Instagram filter over the game — it was to restore the crispness lost between `1080p` console scaling and a `1440p` Mac monitor without breaking dark areas or skin tones.
+
+First, **chromatic precision matters more than people realize**. Xbox HUD labels, red tail-lights, and subtitles bleed in `4:2:0` or naive bilinear `4:2:2` chroma upsampling. CastLight captures `4:2:2` (`yuvs`) and reconstructs chroma using **luma-guided weighting**, keeps intermediates in **10-bit `rgb10a2Unorm`**, upscales via **MetalFX Spatial** (`1920×1080 → 2560×1440`), and finishes with single-radius **FidelityFX RCAS** and **8-bit gradient debanding**.
+
+### The Over-Processing Mistake
+
+Midway through tuning, I tried stacking an aggressive multi-stage shader: a second `2.2 px` sharpening pass, `4.2 px` local clarity high-pass, a black-floor toe + S-curve contrast boost, perceptual vibrance, and "Boost Profiles." On paper it sounded great. Live in dark rooms and outdoor trees, it crushed shadows and haloed textures — **it looked strictly worse**.
+
+So I ripped it all out and reverted to pure **MetalFX Spatial + single-radius FidelityFX RCAS + Deband**.
+
+![Live interactive split-screen in CastLight showing Raw 1080p HDMI input on the left vs MetalFX Spatial 1440p + FidelityFX RCAS on the right](/blog/castlight-xbox-series-s-mac/split-comparison.jpg)
+
+*Live interactive split-screen (`⌘\`): unprocessed `1920×1080` capture on the left vs. `MetalFX Spatial 1920×1080 → 2560×1440 + RCAS + Deband` on the right.*
+
+![Zoomed side-by-side detail crop showing RAW 1080p Input vs MetalFX 1440p + RCAS](/blog/castlight-xbox-series-s-mac/before-vs-after-detail.jpg)
+
+*Matched frame pair (`⌘⇧S`): HUD text (`CHANGING ROOM`), fabric, posters, and wall grain jump cleanly without shifting color or shadow contrast.*
+
+Measured automatically across 11 live gameplay pairs via CastLight's built-in pixel quality analyzer:
+
+- **Sharpness (gradient energy):** `×1.78` to **`×2.79` higher** (`×2.01` on the interior scene above)
+- **Contrast std:** **`×1.00–1.02`** (no crushed blacks)
+- **Saturation:** **`×1.00–1.01`** (no artificial neon shift)
+- **Total GPU cost on M4:** **`2.2–2.6 ms`** (`~3.4–4.1 ms` encode-to-done)
+
+---
+
+## 2. Chasing Latency — And Catching a Hidden `20 fps` macOS Bug
+
+When driving fast in-game, I noticed lag and choppiness even with fast GPU times. Guessing wasn't enough, so I wired a bounded **Diagnostics Recorder** (`metrics.jsonl` every 2 seconds + `summary.json` + matched Before/After PNG pairs) and read a live 38-minute gameplay log.
+
+The log uncovered two sneaky bugs immediately:
+
+### Bug 1: macOS was quietly choking the `5 Gbps` card to `20.0 fps`
+
+Even with Frame Generation turned **Off**, `metrics.jsonl` showed `inputFPS = 20.0` and `outputFPS = 20.0`, while `castlight.log` claimed it had started at `@ 60.00 fps`!
+
+Probing `UGREEN 15389` directly with `AVFoundation` exposed why: macOS defaults its CMIO descriptor to `minDur = 0.05s` (`20.00 fps`, `420v`), and resets `activeFormat` and `activeVideoMinFrameDuration` **when `session.startRunning()` runs** if they were only configured inside `beginConfiguration`/`commitConfiguration`.
+
+Re-applying `activeFormat` and `activeVideoMinFrameDuration` immediately **after** `session.startRunning()` (plus a `0.25s` guard re-lock) snapped the hardware straight to **`59.78–60.00 fps`** (`1920×1080 yuvs`, `devMinDur = 0.01667`). With real `60 Hz` capture active, the probe measured `59/143` repeated consecutive frames — confirming the Xbox was outputting `30.44` unique game frames/s over `60 Hz` HDMI, which previously lost every 3rd game frame under `20 fps` capture!
+
+### Bug 2: `2 ms / 31 ms` Frame-Gen Bunching & `7,834` Drops
+
+Looking further down `metrics.jsonl`, turning on `Auto` Frame Gen (`Apple ML`, `VTLowLatencyFrameInterpolation`) on `1080p` took **`23–25 ms`** per synthesized midpoint frame. Because CastLight tried releasing the held real frame `max(2ms, interval/2 - took)` later, it arrived **`2 ms`** after the midpoint frame, collided in `MetalVideoRenderer.pending`, left a `31 ms` dead gap before the next frame, and racked up `7,834` dropped frames while raising display latency from **`20.8–22.5 ms`** to **`42.9 ms`** (`p95 ~52 ms`).
+
+Two changes fixed it cleanly:
+
+1. **Decoupled release cadence:** moved held-frame emission onto an independent `releaseQueue`, releasing each real frame cleanly `interval / 2` (`~16.7 ms`) after its midpoint regardless of ML compute time — keeping `60 fps` cadence even with zero `pending` collisions.
+2. **Instant `⌘G` toggle + direct scanout:** enabled `view.framebufferOnly = true`, `maximumDrawableCount = 2`, `.latencyCritical` App Nap opt-out, and kept **Frame Gen `Off` (`⌘G`)** one keypress away whenever you're driving fast and want minimum capture-to-photon latency (`~20–21 ms` with MetalFX + RCAS active).
+
+<MediaGrid caption="Close-up split comparison on outdoor foliage/props and the live Settings Drawer with 2× Frame Gen options and Diagnostics." aspect="16/9">
+  <Media src="/blog/castlight-xbox-series-s-mac/split-closeup.jpg" alt="Outdoor close-up showing RAW vs MetalFX 1440p + RCAS split-screen" label="Split-screen detail (⌘\)" />
+  <Media src="/blog/castlight-xbox-series-s-mac/settings-drawer.jpg" alt="CastLight Live Picture & Audio settings drawer showing Frame Generation modes and Diagnostics controls" label="Live Drawer (⌘O)" />
+</MediaGrid>
+
+---
+
+## Try It Yourself
+
+If you want to run your **Xbox Series S** (or PS5 / Switch) into your Apple Silicon Mac without browser compression, OBS bloat, or artificial post-processing filters:
+
+- **Source Code, README & One-Command `/Applications` Installer:** **[github.com/Kanakjr/CastLight](https://github.com/Kanakjr/CastLight)**
+- Clone and install directly to `/Applications/CastLight.app`:
+
+```bash
+git clone https://github.com/Kanakjr/CastLight.git
+cd CastLight
+./scripts/install.sh
+```
+
+No capture card nearby? Launch the built-in **Game Motion Simulator** right from the Lobby to test `30-in-60` repeat detection, `MetalFX Spatial`, `Optical Flow`, and the `⌘\` split-screen on the exact same Metal pipeline.

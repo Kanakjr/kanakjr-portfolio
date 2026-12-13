@@ -125,6 +125,18 @@ export const portfolioData = {
         blog: "/blog/openwrt-travel-gateway"
       },
       {
+        title: "CastLight",
+        category: "macOS / MetalFX & Video",
+        image: "/blog/castlight-xbox-series-s-mac/split-comparison.jpg",
+        description: "Zero-latency native macOS HDMI capture viewer for Xbox Series S with MetalFX Spatial 1080p→1440p upscaling, FidelityFX RCAS sharpening, and 2× ML / Optical-Flow frame generation.",
+        tech: ["Swift", "MetalFX", "VideoToolbox ML", "AVFoundation", "CoreAudio"],
+        github: "https://github.com/Kanakjr/CastLight",
+        blog: "/blog/castlight-xbox-series-s-mac",
+        demoVideos: [
+          { label: "Demo", url: "https://youtu.be/9In5MIadRWY" }
+        ]
+      },
+      {
         title: "LogPose",
         category: "AI / Habit tracking",
         image: "/projects/logpose.jpg",
