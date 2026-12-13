@@ -1,8 +1,8 @@
 ---
-title: "CastLight: Playing Xbox Series S at 1440p and 60 fps on a Mac with MetalFX"
-description: "Turning an Xbox Series S (1080p 30 fps Quality Mode) into sharp 1440p 60 fps gameplay on Apple Silicon using MetalFX Spatial, FidelityFX RCAS (×2.0–2.8 sharpness in ~2.5 ms GPU time), and VideoToolbox ML frame generation."
+title: "CastLight: Playing GTA 6 on Xbox Series S at 1440p and 60 fps on a Mac with MetalFX"
+description: "GTA 6 pushes even Xbox Series X and PS5 to a 30 fps cap. Here is how CastLight turns a budget Xbox Series S (1080p 30 fps) into sharp 1440p 60 fps gameplay on Apple Silicon — and works for any HDMI console."
 date: "2026-12-13"
-tags: ["macOS", "MetalFX", "Xbox Series S", "Swift", "HDMI Capture", "VideoToolbox", "Gaming"]
+tags: ["macOS", "GTA 6", "MetalFX", "Xbox Series S", "Swift", "HDMI Capture", "VideoToolbox", "Gaming"]
 readTime: "7 min read"
 author: "Kanak Dahake Jr"
 featured: true
@@ -12,12 +12,18 @@ cardImage: "/blog/castlight-xbox-series-s-mac/split-comparison.jpg"
 
 ![Architecture: Xbox Series S 1080p 30 fps over USB 3.0 HDMI capture into Mac Apple Silicon GPU running MetalFX Spatial, FidelityFX RCAS, and Apple ML to a sharp 2560×1440 60 fps monitor](/blog/castlight-xbox-series-s-mac/series-s-pipeline.jpg)
 
-An **Xbox Series S** is one of the best bargains in gaming, right until you plug it into a crisp `2560×1440` desktop monitor and fire up a heavy open-world game in Quality Mode:
+**GTA 6** is one of the most demanding games ever shipped on consoles — heavy enough that even flagship systems like the **Xbox Series X** and **PS5** lock it to **30 fps**, while the budget **Xbox Series S** dials internal rendering down around `1080p` (or lower dynamic resolutions) to keep frame times stable.
 
-1. **Internal resolution and scaling look soft at `1440p`:** Most demanding Series S titles target `1080p` (or lower dynamic resolutions) before scaling, leaving foliage, road grit, hair, and HUD text noticeably blurry on a sharp desktop display.
-2. **Quality Mode locks games to `30 fps`:** Even over a `60 Hz` HDMI link, the console simply duplicates every frame twice, giving you choppy motion on camera pans.
+Plug that Series S into a crisp `2560×1440` desktop monitor and two limits show up right away:
 
-I previously tried wireless Remote Play with **[iGreenLight](https://github.com/andreencar/iGreenLight)** (a native Swift/Metal Xbox client), which proved how well Apple Silicon shaders could clean up console video — so I paired a cheap USB 3.0 HDMI capture card (`UGREEN 15389`) directly with an **Apple M4 Mac** and built **CastLight** to turn the Mac's GPU into a zero-bloat real-time upscaler, sharpener, and `30→60 fps` frame generator.
+1. **Internal scaling looks soft at `1440p`:** Foliage, road grit, hair, clothing grain, and distant buildings blur noticeably when stretched across a sharper desktop monitor.
+2. **Every console is fixed at `30 fps`:** Even over a `60 Hz` HDMI cable, the console simply repeats every frame twice, making fast camera pans and high-speed driving feel choppy.
+
+Instead of buying a pricier console or settling for blurry `30 fps` gameplay, I paired a cheap USB 3.0 HDMI capture card (`UGREEN 15389`) directly with an **Apple M4 Mac** and built **CastLight** — using the Mac's GPU and Apple ML frame generation to get **sharp `1440p` and smooth `60 fps` out of GTA 6 on an Xbox Series S** in real time.
+
+I initially tried wireless Remote Play with **[iGreenLight](https://github.com/andreencar/iGreenLight)** (a native Swift/Metal Xbox client), which proved how well Apple Silicon shaders could clean up console video before switching to wired HDMI for zero compression.
+
+*(And while pushing GTA 6 quality on Series S sparked the project, **CastLight isn't limited to one game or console** — it works as a general-purpose, ultra-low-latency Mac HDMI viewer and upscaler for PS5, Xbox Series X/S, Nintendo Switch, handhelds, retro consoles, or any HDMI feed.)*
 
 ---
 
@@ -123,9 +129,12 @@ Two changes fixed it cleanly:
 
 ---
 
-## Try It Yourself
+## Beyond GTA 6 & Try It Yourself
 
-If you want to run your **Xbox Series S** (or PS5 / Switch) into your Apple Silicon Mac without browser compression, OBS bloat, or artificial post-processing filters:
+While **playing GTA 6 at sharp `1440p` and `60 fps` from an Xbox Series S** was my stress test, CastLight is built as an open toolbox for everything else you plug into a Mac capture card:
+
+- **Any HDMI console or handheld:** Switch seamlessly between **Xbox Series X/S, PS5, Nintendo Switch, Steam Deck**, retro consoles (with two-stage VideoToolbox Super-Res for `720p` inputs), or cameras.
+- **Any visual look or latency budget:** Toggle `⌘G` for instant raw-cadence `60 fps` responsiveness in shooters/racing, stack custom `.cube` 3D LUTs, inspect Before/After quality live (`⌘\`), or record hardware HEVC/H.264/ProRes 422 gameplay straight to `~/Movies/CastLight/`.
 
 - **Source Code, README & One-Command `/Applications` Installer:** **[github.com/Kanakjr/CastLight](https://github.com/Kanakjr/CastLight)**
 - Clone and install directly to `/Applications/CastLight.app`:
