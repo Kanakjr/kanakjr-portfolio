@@ -163,12 +163,79 @@
   @apply w-full rounded-lg border border-white/10 my-6;
 }
 
-/* MediaGrid tiles manage their own borders and spacing */
+/* MediaGrid tiles and Before/After comparison sliders manage their own borders and spacing */
 .prose-blog .media-grid img,
-.prose-blog .media-grid video {
+.prose-blog .media-grid video,
+.prose-blog .before-after-compare img {
   margin: 0;
   border: 0;
   border-radius: 0;
+}
+
+.prose-blog .before-after-compare p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* Native accessible range slider styled for image comparison dividers */
+.before-after-overlay-range {
+  --slider-track-size: 100%;
+  --slider-thumb-size: 2.75rem;
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  touch-action: pan-y;
+}
+
+.before-after-overlay-range:focus {
+  outline: none;
+}
+
+.before-after-overlay-range::-webkit-slider-runnable-track {
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.before-after-overlay-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--slider-thumb-size);
+  height: 100%;
+  border: 0;
+  background: transparent;
+  cursor: ew-resize;
+}
+
+.before-after-overlay-range::-moz-range-track {
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.before-after-overlay-range::-moz-range-thumb {
+  width: var(--slider-thumb-size);
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: ew-resize;
+}
+
+.before-after-stage:has(.before-after-overlay-range:focus-visible) .before-after-knob {
+  outline: 2px solid #FFD700;
+  outline-offset: 4px;
+  border-color: #FFD700;
+}
+
+.before-after-stage:hover .before-after-knob {
+  transform: scale(1.06);
+  border-color: #FFD700;
 }
 
 .prose-blog .video-shorts {

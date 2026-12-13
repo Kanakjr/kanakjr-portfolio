@@ -82,17 +82,90 @@ Midway through tuning, I tried stacking an aggressive multi-stage shader: a seco
 
 So I ripped it all out and reverted to pure **MetalFX Spatial + single-radius FidelityFX RCAS + Deband**.
 
-![Live interactive split-screen in CastLight showing Raw 1080p HDMI input on the left vs MetalFX Spatial 1440p + FidelityFX RCAS on the right](/blog/castlight-xbox-series-s-mac/split-comparison.jpg)
+<BeforeAfterShowcase caption="Six live Xbox Series S captures saved via CastLight's Diagnostics Recorder (1920×1080 raw HDMI before vs. MetalFX Spatial 2560×1440 + RCAS after). Use the slider, arrow keys, or 2.15× Detail Zoom to inspect fine text, foliage, brick, and fabric textures.">
+  <CompareSlide
+    before="/blog/castlight-xbox-series-s-mac/comparisons/01-store-standoff-before.webp"
+    after="/blog/castlight-xbox-series-s-mac/comparisons/01-store-standoff-after.webp"
+    title="Store Standoff"
+    subtitle="Indoor Shelves, Bottles & Hair"
+    session="2026-12-13_18-56-39 #008"
+    sharpness="×2.59 (0.019 → 0.050)"
+    contrast="×1.01"
+    saturation="×1.01"
+    focusX="29"
+    focusY="35"
+    alt="GTA 6 convenience store standoff comparing raw 1080p HDMI input against MetalFX 1440p + RCAS"
+  />
+  <CompareSlide
+    before="/blog/castlight-xbox-series-s-mac/comparisons/02-bandanas-exterior-before.webp"
+    after="/blog/castlight-xbox-series-s-mac/comparisons/02-bandanas-exterior-after.webp"
+    title="Outside Mart"
+    subtitle="Paisley Bandanas & Sign"
+    session="2026-12-13_18-56-39 #007"
+    sharpness="×2.84 (0.016 → 0.045)"
+    contrast="×1.00"
+    saturation="×1.00"
+    focusX="52"
+    focusY="38"
+    alt="GTA 6 exterior character close-up showing paisley bandana fabric weave and storefront sign"
+  />
+  <CompareSlide
+    before="/blog/castlight-xbox-series-s-mac/comparisons/03-store-counter-hud-before.webp"
+    after="/blog/castlight-xbox-series-s-mac/comparisons/03-store-counter-hud-after.webp"
+    title="Store Counter + HUD"
+    subtitle="$3,008 HUD, Redwood & Roses"
+    session="2026-12-13_18-56-39 #005"
+    sharpness="×2.32 (0.030 → 0.069)"
+    contrast="×1.02"
+    saturation="×1.01"
+    focusX="79"
+    focusY="33"
+    alt="GTA 6 gameplay HUD, cigarette rack text, and floral counter textures in 1080p raw vs MetalFX 1440p"
+  />
+  <CompareSlide
+    before="/blog/castlight-xbox-series-s-mac/comparisons/04-uncle-jacks-mall-before.webp"
+    after="/blog/castlight-xbox-series-s-mac/comparisons/04-uncle-jacks-mall-after.webp"
+    title="Uncle Jack's Mall"
+    subtitle="Brickwork, Signage & Asphalt"
+    session="2026-12-13_18-56-39 #003"
+    sharpness="×2.51 (0.025 → 0.064)"
+    contrast="×1.02"
+    saturation="×1.01"
+    focusX="44"
+    focusY="45"
+    alt="Uncle Jack's Liquor strip mall facade, parked muscle car, and weathered asphalt texture"
+  />
+  <CompareSlide
+    before="/blog/castlight-xbox-series-s-mac/comparisons/05-motel-locksmith-before.webp"
+    after="/blog/castlight-xbox-series-s-mac/comparisons/05-motel-locksmith-after.webp"
+    title="Motel Lot (Dusk)"
+    subtitle="Van Lettering & Railings"
+    session="2026-12-13_13-16-58 #006"
+    sharpness="×2.84 (0.017 → 0.050)"
+    contrast="×1.00"
+    saturation="×1.01"
+    focusX="78"
+    focusY="37"
+    alt="Motel parking lot at dusk showing Kyle Simpson Locksmith van typography and staircase railings"
+  />
+  <CompareSlide
+    before="/blog/castlight-xbox-series-s-mac/comparisons/06-railroad-dusk-before.webp"
+    after="/blog/castlight-xbox-series-s-mac/comparisons/06-railroad-dusk-after.webp"
+    title="Railroad Tracks"
+    subtitle="Wires, Grass & Ballast"
+    session="2026-12-13_13-16-58 #004"
+    sharpness="×2.50 (0.024 → 0.059)"
+    contrast="×1.01"
+    saturation="×1.00"
+    focusX="42"
+    focusY="44"
+    alt="Golden hour railroad tracks, overhead power lines, foliage, and motorcycle player scene"
+  />
+</BeforeAfterShowcase>
 
-*Live interactive split-screen (`⌘\`): unprocessed `1920×1080` capture on the left vs. `MetalFX Spatial 1920×1080 → 2560×1440 + RCAS + Deband` on the right.*
+Measured automatically across these live gameplay pairs via CastLight's built-in pixel quality analyzer:
 
-![Zoomed side-by-side detail crop showing RAW 1080p Input vs MetalFX 1440p + RCAS](/blog/castlight-xbox-series-s-mac/before-vs-after-detail.jpg)
-
-*Matched frame pair (`⌘⇧S`): HUD text (`CHANGING ROOM`), fabric, posters, and wall grain jump cleanly without shifting color or shadow contrast.*
-
-Measured automatically across 11 live gameplay pairs via CastLight's built-in pixel quality analyzer:
-
-- **Sharpness (gradient energy):** `×1.78` to **`×2.79` higher** (`×2.01` on the interior scene above)
+- **Sharpness (gradient energy):** `×2.32` to **`×2.84` higher** across interior shelves, HUD labels, fabric weaves, signage, and foliage (`×2.01` on early indoor tests)
 - **Contrast std:** **`×1.00–1.02`** (no crushed blacks)
 - **Saturation:** **`×1.00–1.01`** (no artificial neon shift)
 - **Total GPU cost on M4:** **`2.2–2.6 ms`** (`~3.4–4.1 ms` encode-to-done)

@@ -8,11 +8,16 @@ import ReadingProgress from "@/components/blog/ReadingProgress";
 import BookmarkButton from "@/components/blog/BookmarkButton";
 import AmsLiteTopMountFigure from "@/components/figures/AmsLiteTopMountFigure";
 import MediaGrid, { Media } from "@/components/blog/MediaGrid";
+import BeforeAfterSlider from "@/components/blog/BeforeAfterSlider";
+import BeforeAfterShowcase, { CompareSlide } from "@/components/blog/BeforeAfterShowcase";
 
 const mdxComponents = {
   AmsLiteTopMountFigure,
   MediaGrid,
   Media,
+  BeforeAfterSlider,
+  BeforeAfterShowcase,
+  CompareSlide,
 };
 
 export function generateStaticParams() {
