@@ -22,6 +22,17 @@ So for part 2 I stopped guessing. I recorded the console once, raw, and built a 
 2. **Bugs I couldn't see until I measured them:** a judder 15 times a second, frame generation "doubling" games that didn't need it, and sound playing ahead of the picture.
 3. **A redesign.** The settings form became an app with one Play button.
 
+<div className="video-embed">
+  <iframe
+    src="https://www.youtube.com/embed/diSAizLyk08"
+    title="GTA 6 on Xbox Series S, upscaled to 1440p on a Mac: CastLight demo"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+    allowFullScreen
+  ></iframe>
+</div>
+
+*The 5-minute demo: the app, the benchmarks, and a live split-screen of the raw Xbox picture against CastLight. It was recorded at 30 fps, so it can't show the 60 fps output of frame generation; [watch on YouTube](https://youtu.be/diSAizLyk08).*
+
 ---
 
 ## Record once, replay forever
@@ -110,7 +121,7 @@ The redesign didn't cost any speed. On the same 63 seconds of the recording, bef
 
 ## Easier to install
 
-- Every push to GitHub builds the app and runs its 71 tests on a Mac in GitHub Actions.
+- Every push to GitHub builds the app and runs its 73 tests on a Mac in GitHub Actions.
 - The install script signs the app with a stable local certificate, so macOS no longer asks for camera access again after every update.
 - A release script builds a DMG. It isn't notarized yet, since I don't have an Apple developer account, so building from source is still the easiest route:
 
