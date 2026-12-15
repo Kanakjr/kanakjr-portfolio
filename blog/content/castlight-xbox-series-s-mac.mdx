@@ -10,6 +10,8 @@ coverImage: "/blog/castlight-xbox-series-s-mac/series-s-pipeline.jpg"
 cardImage: "/blog/castlight-xbox-series-s-mac/split-comparison.jpg"
 ---
 
+> **Update, December 15:** [Part 2](/blog/castlight-part-2-frame-generation) scores Apple's frame-generation engines against real GTA 6 frames, fixes the bugs that measuring turned up, and gives CastLight a new look. The screenshots below show the new app.
+
 ![Architecture: Xbox Series S 1080p 30 fps over USB 3.0 HDMI capture into Mac Apple Silicon GPU running MetalFX Spatial, FidelityFX RCAS, and Apple ML to a sharp 2560×1440 60 fps monitor](/blog/castlight-xbox-series-s-mac/series-s-pipeline.jpg)
 
 **GTA 6** is one of the most demanding games ever shipped on consoles — heavy enough that even flagship systems like the **Xbox Series X** and **PS5** lock it to **30 fps**, while the budget **Xbox Series S** dials internal rendering down around `1080p` (or lower dynamic resolutions) to keep frame times stable.
@@ -64,9 +66,9 @@ AVCaptureSession (`alwaysDiscardsLateVideoFrames = true`, post-start 60 Hz CMIO 
    └──▶ CaptureAudioEngine (48 kHz lock-free ring buffer → auto-follows speakers / AirPods)
 ```
 
-![CastLight Lobby showing UGREEN 15389 at 1920x1080 60fps, one-click presets, and the Game Motion Simulator](/blog/castlight-xbox-series-s-mac/lobby.png)
+![CastLight home window: the UGREEN 15389 capture card at 1080p 60 fps with sound, a Play button, and the Fastest, Balanced and Smoothest modes](/blog/castlight-part-2-frame-generation/home.png)
 
-*The Lobby handles device discovery, 1080p60 / 1440p30 format selection, USB audio pairing, low-lag warnings, one-click presets, and an offline GPU Game Motion Simulator.*
+*The home window finds the capture card and its sound, and offers one Play button with three modes: Fastest, Balanced and Smoothest. Capture formats, upscalers and the rest live in Settings (⌘,). (Updated December 15; the original form-style Lobby is in [part 2's before and after](/blog/castlight-part-2-frame-generation).)*
 
 ---
 
@@ -195,9 +197,9 @@ Two changes fixed it cleanly:
 1. **Decoupled release cadence:** moved held-frame emission onto an independent `releaseQueue`, releasing each real frame cleanly `interval / 2` (`~16.7 ms`) after its midpoint regardless of ML compute time — keeping `60 fps` cadence even with zero `pending` collisions.
 2. **Instant `⌘G` toggle + direct scanout:** enabled `view.framebufferOnly = true`, `maximumDrawableCount = 2`, `.latencyCritical` App Nap opt-out, and kept **Frame Gen `Off` (`⌘G`)** one keypress away whenever you're driving fast and want minimum capture-to-photon latency (`~20–21 ms` with MetalFX + RCAS active).
 
-<MediaGrid caption="Close-up split comparison on outdoor foliage/props and the live Settings Drawer with 2× Frame Gen options and Diagnostics." aspect="16/9">
+<MediaGrid caption="Close-up split comparison on outdoor foliage and props, and the in-game panel (⌘O) for picture, motion and sound." aspect="16/9">
   <Media src="/blog/castlight-xbox-series-s-mac/split-closeup.jpg" alt="Outdoor close-up showing RAW vs MetalFX 1440p + RCAS split-screen" label="Split-screen detail (⌘\)" />
-  <Media src="/blog/castlight-xbox-series-s-mac/settings-drawer.jpg" alt="CastLight Live Picture & Audio settings drawer showing Frame Generation modes and Diagnostics controls" label="Live Drawer (⌘O)" />
+  <Media src="/blog/castlight-part-2-frame-generation/viewer-panel.webp" alt="CastLight's in-game panel with upscaling, sharpness, look and fit, open over GTA 6" label="In-game panel (⌘O)" />
 </MediaGrid>
 
 ---
@@ -218,4 +220,4 @@ cd CastLight
 ./scripts/install.sh
 ```
 
-No capture card nearby? Launch the built-in **Game Motion Simulator** right from the Lobby to test `30-in-60` repeat detection, `MetalFX Spatial`, `Optical Flow`, and the `⌘\` split-screen on the exact same Metal pipeline.
+No capture card nearby? **File → Test Pattern** runs synthetic `30-in-60`, `1440p30` and `1080p60` scenes, and **File → Open Recording…** plays any `.mp4` or `.mov`, both through the exact same Metal pipeline, so you can try repeat detection, the upscalers, frame generation and the `⌘\` split-screen.
