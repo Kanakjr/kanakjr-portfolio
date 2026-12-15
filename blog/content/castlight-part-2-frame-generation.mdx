@@ -1,0 +1,133 @@
+---
+title: "CastLight Part 2: I Scored Apple's Frame-Generation Engines Against Real GTA 6 Frames"
+description: "I recorded raw Xbox Series S footage of GTA 6 and built a replay lab that scores Apple's frame-generation engines against the real frames. Apple ML won. Measuring also found a 75 Hz judder, a frame-generation bug and sound running ahead of the picture, and CastLight got a redesign."
+date: "2026-12-15"
+tags: ["macOS", "GTA 6", "Frame Generation", "VideoToolbox", "MetalFX", "Xbox Series S", "Swift", "SwiftUI", "Benchmarks"]
+readTime: "8 min read"
+author: "Kanak Dahake Jr"
+featured: true
+coverImage: "/blog/castlight-part-2-frame-generation/viewer-hero.jpg"
+cardImage: "/blog/castlight-part-2-frame-generation/ui-before-after.jpg"
+---
+
+![The new CastLight viewer playing GTA 6 from an Xbox Series S, with its control bar and stats pill showing](/blog/castlight-part-2-frame-generation/viewer-hero.jpg)
+
+*The new viewer, playing a raw Xbox Series S recording of GTA 6. This window is 1280×720, so the stats pill reads 720p; full screen on my 1440p monitor it outputs 1440p.*
+
+In [part 1](/blog/castlight-xbox-series-s-mac), I got GTA 6 on an Xbox Series S running at sharp 1440p and 60 fps on a Mac, through a cheap USB capture card and a Metal pipeline I called **CastLight**. It worked, but I was judging most of it by eye, and "looks smoother" isn't a number.
+
+So for part 2 I stopped guessing. I recorded the console once, raw, and built a lab that replays that recording through the app frame by frame and scores the result. Three things came out of it:
+
+1. **A head-to-head of Apple's frame-generation engines on real console footage.** Apple ML won, and the newest API isn't worth what it costs.
+2. **Bugs I couldn't see until I measured them:** a judder 15 times a second, frame generation "doubling" games that didn't need it, and sound playing ahead of the picture.
+3. **A redesign.** The settings form became an app with one Play button.
+
+---
+
+## Record once, replay forever
+
+Live gameplay never repeats, so you can't compare two settings on the same moment. The answer is a reference recording: 100 seconds of GTA 6 straight off the capture card, the card's raw 4:2:2 picture saved as ProRes 422 HQ (5.6 GB for those 100 seconds), so it's exactly what the card hands the app.
+
+Getting that recording was its own bug hunt. Four of my five earlier recordings wouldn't play, and their audio was stamped on the wrong clock, about 17 days off. After the fix, a 100-second take dropped no frames, with sound and picture 18 ms apart.
+
+The **replay lab** plays that file through CastLight's own render path, frame-exact, and writes a report. Two full runs give identical scores to the last digit, so any change in a score is a real change.
+
+For frame generation, the lab takes three game frames in a row, gives each engine the first and the third, and compares its guess with the real middle frame. The score is PSNR in decibels: higher means closer to the real frame, and a gap of a few dB is easy to see side by side. Because the engine skips a frame, it has to bridge 66 ms instead of the 33 ms it bridges live, which makes the differences easier to see.
+
+---
+
+## The frame-generation shootout
+
+A 30 fps game on the Xbox sends every frame twice over a 60 Hz HDMI link. To get real 60 fps motion, something has to invent the frame in between. macOS has several ways to do that, so I scored them all on the same 12 moments from the clip:
+
+<div className="table-wrap">
+<table>
+<thead><tr><th>Engine</th><th>Score</th><th>Time per frame</th></tr></thead>
+<tbody>
+<tr><td>VideoToolbox frame rate conversion <code>VTFrameRateConversion</code></td><td>30.4 dB</td><td>26 ms, plus colour conversion</td></tr>
+<tr className="highlight"><td>Apple ML, what CastLight uses <code>VTLowLatencyFrameInterpolation</code></td><td>30.2 dB</td><td>16 ms, conversions included</td></tr>
+<tr><td>VideoToolbox optical flow + CastLight's frame builder <code>VTOpticalFlow</code></td><td>28.7 dB</td><td>14 ms, plus colour conversion</td></tr>
+<tr><td>CastLight's Metal optical flow (its fallback)</td><td>26.2 dB</td><td>9 ms</td></tr>
+<tr><td>Blend the two frames</td><td>23.6 dB</td><td>—</td></tr>
+<tr><td>No frame generation (repeat the frame)</td><td>21.4 dB</td><td>—</td></tr>
+<tr><td>MetalFX frame interpolation <code>MTLFXFrameInterpolator</code></td><td>21.3 dB</td><td>14 ms</td></tr>
+</tbody>
+</table>
+</div>
+
+![Six crops of a fast pan through palm trees: the real middle frame, no frame generation, blend, Metal optical flow, Apple ML and VideoToolbox frame rate conversion, with their scores](/blog/castlight-part-2-frame-generation/framegen-shootout.jpg)
+
+<MediaGrid caption="Where each guess goes wrong in that palm-tree pan. White is error, scaled up 4× so it shows." aspect="16/9">
+  <Media src="/blog/castlight-part-2-frame-generation/err-repeat.webp" alt="Error map for no frame generation: almost every edge is white" label="No frame generation · 16.8 dB" />
+  <Media src="/blog/castlight-part-2-frame-generation/err-metal-flow.webp" alt="Error map for Metal optical flow: large white patches where the motion search missed" label="Metal optical flow · 22.6 dB" />
+  <Media src="/blog/castlight-part-2-frame-generation/err-apple-ml.webp" alt="Error map for Apple ML: mostly thin outlines" label="Apple ML · 27.9 dB" />
+</MediaGrid>
+
+What I learned:
+
+- **Apple ML beats my own GPU engine everywhere.** It won all 12 samples, by 3.6 dB on the six calmest and 4.2 dB on the six busiest. A neural model copes with big movements that a fixed search window misses.
+- **The newest API isn't worth it.** VideoToolbox frame rate conversion scores 0.26 dB higher on average and wins 8 of the 12 samples, but needs 26 ms a frame to Apple ML's 16 ms, before its own colour conversion (2.5 ms a frame). That's at least 10 ms more delay on every generated frame, for a difference you won't see.
+- **VideoToolbox optical flow is coarse.** For a 1080p picture it measures motion on a 240×135 grid, so small movements blur and the right edge streaks. Even so, feeding it into CastLight's frame builder beat my Metal engine by 2.4 dB, which tells me most of my engine's gap is its motion search.
+- **MetalFX frame interpolation needs a game's help.** In all 8 setups I tried, it handed back the later frame unchanged. It's built for games that supply their own depth and motion data; a capture card has neither, and I couldn't find a way around that.
+
+So CastLight keeps Apple ML. It only falls back to its own Metal engine when Apple ML can't run, which is above 1080p.
+
+The lab scores upscalers too: 720p frames scaled to 1080p and compared with the real 1080p frame. NVIDIA NIS and AMD FSR 1 came closest (35.7 and 35.6 dB). Sharpening lowers the score even when people prefer how it looks, so these numbers rank faithfulness, not taste.
+
+---
+
+## What measuring found
+
+CastLight now also records when every frame arrives and when it actually reaches the screen, and keeps a summary for every session. Reading those turned up things I'd never have spotted by eye:
+
+- **A judder 15 times a second.** My monitor runs at 75 Hz, and 60 fps can't be shown evenly on it: frames stay up for 1, 1, 1, then 2 refreshes (13, 13, 13, 27 ms), with or without frame generation. CastLight now switches the display to 60 Hz while it's full screen, for this app only, and back when you leave. Live, frames now land every 16.68 ms.
+- **Frame generation "doubling" games that didn't need it.** For 8.6 hours the app reported "Apple ML 46→93 fps" on what looked like native 60 fps content, because still screens counted as repeated frames. It now looks at the gaps between the last 12 new frames and only adds frames when they arrive every second refresh, the way a 30 fps game's do. Native 60 fps games, mostly still menus and anything irregular pass straight through. In the replay, frame timing got steadier (spread 3.3 → 1.9 ms) and missed refreshes at 60 Hz fell from 5.8 to 0.5 a second.
+- **Sound ahead of the picture.** Audio went straight out while the video took 20–47 ms to reach the screen. Sound is now delayed by the measured video latency, updated live.
+- **A cursor that looked like stutter.** The viewer hid the mouse pointer on every movement, so it blinked on and off and the game seemed to stutter. Now it hides once, after 2 seconds still.
+- **Smaller ones:** a brightness meter that read a limited-range signal as full range, a texture the GPU could overwrite while it was still on screen (a test now catches it), 8,555 of 8,613 log lines saying "Refreshed devices", and two windows opening for one capture card.
+
+I also stopped calling CastLight "zero-latency". Measured live inside the app, from capture to screen, it's 19–32 ms with frame generation off and 45–65 ms with it on, because the real frame waits so the made-up one can be shown first. HDMI, USB and the monitor add to that.
+
+---
+
+## Making it an app people want to use
+
+The old home screen was a form: capture and pixel formats, four presets with jargon names, an orange warning arguing against the default setting, two test tools, and no icon.
+
+![Before: a dense form of capture settings and presets. After: the capture card, one Play button, and three modes](/blog/castlight-part-2-frame-generation/ui-before-after.jpg)
+
+Now:
+
+- **One Play button and three modes**, each with its cost in plain words. **Fastest** turns frame generation off for the least delay. **Balanced** doubles 30 fps games to 60 and lets menus and 60 fps games pass straight through. **Smoothest** adds even frame pacing for up to a frame more delay.
+- **Controls that get out of the way.** The bar under the game fades after 2 seconds without mouse movement and is then removed from the window, so full screen draws only the game. ⌘O opens the picture, motion and sound settings over the game; everything else lives in a normal Settings window (⌘,).
+- **An icon:** a play button casting a beam of light, drawn in code so it renders cleanly at every size.
+
+![The in-game panel open over GTA 6, with upscaling, sharpness, look and fit](/blog/castlight-part-2-frame-generation/viewer-panel.webp)
+
+The redesign didn't cost any speed. On the same 63 seconds of the recording, before and after: 60 frames shown a second, a real frame reaching the screen in 20.8 ms and 21.1 ms (median), and one dropped frame before against none after.
+
+---
+
+## Easier to install
+
+- Every push to GitHub builds the app and runs its 71 tests on a Mac in GitHub Actions.
+- The install script signs the app with a stable local certificate, so macOS no longer asks for camera access again after every update.
+- A release script builds a DMG. It isn't notarized yet, since I don't have an Apple developer account, so building from source is still the easiest route:
+
+```bash
+git clone https://github.com/Kanakjr/CastLight.git
+cd CastLight
+./scripts/install.sh
+```
+
+No capture card? **File → Open Recording…** plays any `.mp4` or `.mov` through the same pipeline, and **File → Test Pattern** has synthetic 30 fps and 60 fps scenes.
+
+---
+
+## What I'd like to try next
+
+- **Real glass-to-glass latency:** filming a controller press and the screen with an iPhone at 240 fps, so the numbers include HDMI, USB and the monitor.
+- **Native 1440p ground truth:** the card can capture 1440p at 30 fps, so I can score upscalers against a real 1440p frame.
+- **Maybe an iPad version:** iPadOS 17 supports USB capture cards, which could make this a console screen you can carry.
+
+Source code, the replay lab and the README: **[github.com/Kanakjr/CastLight](https://github.com/Kanakjr/CastLight)**.

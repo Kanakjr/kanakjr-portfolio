@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
@@ -27,6 +28,38 @@ export function generateStaticParams() {
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
+}
+
+const SITE_URL = "https://kanakjr.in";
+
+// Title, description and cover image for link previews (LinkedIn, X, Slack, iMessage).
+export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const post = getPostBySlug(slug);
+  if (!post) return {};
+
+  const url = `${SITE_URL}/blog/${slug}`;
+  const image = post.coverImage ? `${SITE_URL}${post.coverImage}` : undefined;
+
+  return {
+    title: `${post.title} | Kanak Dahake Jr`,
+    description: post.description,
+    openGraph: {
+      type: "article",
+      url,
+      title: post.title,
+      description: post.description,
+      publishedTime: post.date || undefined,
+      authors: post.author ? [post.author] : undefined,
+      images: image ? [{ url: image }] : undefined,
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title: post.title,
+      description: post.description,
+      images: image ? [image] : undefined,
+    },
+  };
 }
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {

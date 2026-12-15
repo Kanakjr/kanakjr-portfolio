@@ -128,7 +128,7 @@ export const portfolioData = {
         title: "CastLight",
         category: "macOS / MetalFX & Video",
         image: "/blog/castlight-xbox-series-s-mac/split-comparison.jpg",
-        description: "Zero-latency native macOS HDMI capture viewer built to play 30 fps console heavyweights like GTA 6 on Xbox Series S at sharp 1440p 60 fps with MetalFX upscaling and ML frame smoothing — open to any HDMI console or device.",
+        description: "Low-latency native macOS HDMI capture viewer built to play 30 fps console heavyweights like GTA 6 on Xbox Series S at sharp 1440p 60 fps with MetalFX upscaling and ML frame smoothing — open to any HDMI console or device.",
         tech: ["Swift", "MetalFX", "VideoToolbox ML", "AVFoundation", "CoreAudio"],
         github: "https://github.com/Kanakjr/CastLight",
         blog: "/blog/castlight-xbox-series-s-mac",
