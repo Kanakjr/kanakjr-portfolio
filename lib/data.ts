@@ -133,7 +133,8 @@ export const portfolioData = {
         github: "https://github.com/Kanakjr/CastLight",
         blog: "/blog/castlight-xbox-series-s-mac",
         demoVideos: [
-          { label: "Demo", url: "https://youtu.be/qHu6ERZQTXI" }
+          { label: "Walkthrough", url: "https://youtu.be/diSAizLyk08" },
+          { label: "1440p60", url: "https://youtu.be/qHu6ERZQTXI" }
         ]
       },
       {
