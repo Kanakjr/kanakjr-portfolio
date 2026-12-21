@@ -1,0 +1,139 @@
+---
+title: "I Built a Mini Companion for My Desk"
+description: "A 36 mm round screen that hangs off my monitor, runs my lights and music, watches my Mac, and tells me when an AI agent is waiting for me. The build, the cat I had to shrink, and the feature I had to kill."
+date: "2026-12-21"
+tags: ["ESP32", "Hardware", "Maker", "Home Assistant", "Claude Code", "UX", "LVGL", "Open Source"]
+readTime: "7 min read"
+author: "Kanak Dahake Jr"
+featured: true
+coverImage: "/blog/mini-desk-companion/hero.jpg"
+---
+
+![A small round black screen plugged into the underside of a monitor, showing an orange pixel cat and the Mac's CPU load](/blog/mini-desk-companion/hero.jpg)
+
+There's a pixel cat hanging off my monitor.
+
+It lives on a round AMOLED screen about 36 mm across, plugged straight into the monitor's USB port. It shows how my Mac is doing, changes the music, dims the lights and skips the intro when I'm watching something. When one of my AI coding agents gets stuck waiting for an answer, it tells me which one.
+
+It took about a month, two very different cats and one feature that broke the touch screen. This is how it got from a first sketch to something other people can install from a web page.
+
+<MediaGrid caption="The real thing, filmed on my phone. Left: tap the cat for the Mac's vitals. Right: music, with an equaliser made of the same square pixels." aspect="9/16">
+  <Media src="/blog/mini-desk-companion/clip-tour.mp4" poster="/blog/mini-desk-companion/clip-tour-poster.jpg" alt="Tapping the pixel cat to show the Mac's temperature, CPU, disk and memory, then swiping to music" label="Home and Mac stats" video="true" />
+  <Media src="/blog/mini-desk-companion/clip-music.mp4" poster="/blog/mini-desk-companion/clip-music-poster.jpg" alt="Controlling Spotify from the round screen" label="Music" video="true" />
+</MediaGrid>
+
+---
+
+## What's inside
+
+The board is a Waveshare ESP32-S3 with a 466×466 round AMOLED, touch and a motion sensor. It talks to two things on my network:
+
+- **[HomeBot](/blog/homebot-ai-smart-home-assistant)**, my home server, for lights, plugs, music and the air purifier.
+- **A small Python service on my Mac**, for CPU, memory, what's playing, and what my Claude Code and Gemini sessions are up to.
+
+<MediaGrid caption="Six of its screens on the real board." aspect="4/5">
+  <Media src="/blog/mini-desk-companion/real-home.jpg" alt="Home screen with the pixel cat" label="Home" />
+  <Media src="/blog/mini-desk-companion/real-stats.jpg" alt="Mac temperature, CPU, disk and memory" label="Mac" />
+  <Media src="/blog/mini-desk-companion/real-music.jpg" alt="Music controls with a ring for the volume" label="Music" />
+  <Media src="/blog/mini-desk-companion/real-light.jpg" alt="Bedside light at 97 percent, with a brightness ring" label="Lights" />
+  <Media src="/blog/mini-desk-companion/real-plugs.jpg" alt="Smart plugs with their live power use" label="Plugs" />
+  <Media src="/blog/mini-desk-companion/real-air.jpg" alt="Air quality, temperature and humidity" label="Air" />
+</MediaGrid>
+
+---
+
+## The cat was too big
+
+My first firmware, in November, was a set of pages you swiped through. It worked, and it felt like a phone app squeezed into a coin.
+
+So in December I gave it a character: Pumpkin, an orange tabby who filled the whole screen. Everyone likes a cat. But after living with him I noticed I was looking at a cat *instead of* the things I'd built the screen for. He was cute and he was in the way.
+
+I stopped coding for a day and only sketched. What came out was a much smaller cat: one colour, built from square blocks, with thin arcs around the rim for the Mac's stats. On a 36 mm screen, the simple one reads better from across the desk than the detailed one ever did.
+
+<MediaGrid caption="The home screen over three days in December." aspect="1/1">
+  <Media src="/blog/mini-desk-companion/evo-1-pumpkin.jpg" alt="Version 1: a large, detailed orange cat fills the screen" label="Dec 17 · Pumpkin" />
+  <Media src="/blog/mini-desk-companion/evo-2-pixel-cat.jpg" alt="A small pixel cat with thin arcs around the edge" label="Dec 19 · Pixel cat" />
+  <Media src="/blog/mini-desk-companion/evo-3-needs-you.jpg" alt="The pixel cat above an orange button reading Needs you: my-app" label="Dec 19 · Needs you" />
+</MediaGrid>
+
+---
+
+## I failed 27 of my own 35 tests
+
+Then the music screen started jumping back to the cat in the middle of a song.
+
+Instead of guessing, I built an emulator that runs the board's real interface code on my Mac, and wrote a test suite that taps and swipes through it. It measures things in **millimetres**, because pixels tell you nothing about a fingertip. My minimum for a comfortable target is 7 mm.
+
+The first run failed 27 of 35 checks. The worst one was a screen of Mac shortcuts:
+
+<MediaGrid caption="Every coloured area does something when you tap it. Before, there was no safe place to put your finger." aspect="1/1">
+  <Media src="/blog/mini-desk-companion/tapmap-before.jpg" alt="Tap map before: the whole circle is divided into five active zones" label="Before: 100% of the screen" />
+  <Media src="/blog/mini-desk-companion/tapmap-after.jpg" alt="Tap map after: only the five drawn buttons are active" label="After: 24%, just the buttons" />
+</MediaGrid>
+
+Brush that screen anywhere and you'd lock the Mac or put it to sleep. Now only the buttons count. The suite has grown to 86 checks, and as of today they all pass.
+
+Passing isn't the same as right, though. This week every check went green while my fix was slicing the sides off a button. I only caught it by looking at a screenshot. There's a check for that now, too.
+
+---
+
+## Taking things out
+
+I asked myself which screens I actually used, and deleted the rest. A virtual pet went. So did the WORK, MOVIE, SLEEP and AIR scenes, which I never used.
+
+What replaced them is plainer and gets used: a card per light, live watts for each plug, and the air purifier. Two rules came with it:
+
+- **Plugs need a hold.** Press for 600 ms while a ring fills up. Slide away to cancel.
+- **Some things can't be switched at all.** My desk and workstation plugs only show their power use. A screen this small should never be able to turn off the computer I'm working on.
+
+---
+
+## It tells me when AI needs me
+
+This is the part I'd miss most. Coding agents stop to ask questions, usually while I'm looking at something else. Now the cat turns orange and a pill says **"Needs you"** with the project's name. Tap it and that exact window comes to the front of my Mac.
+
+It deliberately stops there. The board **never approves anything** an agent wants to do. It gets me to the question, and I read it and answer on a proper screen.
+
+<MediaGrid caption="Rendered from the same code the board runs. The names are sample data." aspect="1/1">
+  <Media src="/blog/mini-desk-companion/screen-crew.png" alt="The Crew screen listing a coding agent and its current step" label="Crew: every agent at a glance" />
+  <Media src="/blog/mini-desk-companion/screen-cinema.png" alt="A large Skip Intro button during an episode" label="Skip intro, the biggest button on it" />
+</MediaGrid>
+
+---
+
+## The feature I had to kill
+
+Touching a small screen that hangs off a monitor is a bit awkward, so I had an idea: use the motion sensor. Tap the side of the board to change the track. Knock on the monitor to do something else.
+
+I recorded myself tapping, knocking, typing and bumping the desk. The data was lovely. The weakest tap was twice as sharp as the worst accidental bump. My simple rules got 25 of 30 gestures right and never once fired by mistake.
+
+I put it on the board and it worked first time. Then the touch screen went dead.
+
+It came back after a few seconds, then died again. The touch chip and the motion sensor share the same pair of wires, and reading the sensor 500 times a second was knocking the touch chip off the line.
+
+![Bar chart of touch dropouts in five minutes: 1 on the normal firmware, 4 and 17 on the tap builds, 3 with the sensor's own tap detector](/blog/mini-desk-companion/touch-dropouts.png)
+
+*Touch dropouts in five minutes with nobody touching it. Each one is about 4 seconds of dead screen.*
+
+I tried slower reads, different sensor settings, and the sensor's own built-in tap detector, which kept touch healthier but got left and right wrong 10 times out of 10. Touch matters more than a party trick, so the taps are parked on a branch.
+
+The first 40 seconds on the board had looked perfect. Next time I'll run the whole board under the new load before I polish the feature.
+
+---
+
+## Now you can build one
+
+At first my Wi-Fi details were baked into the firmware, so nobody else could use it. Fixing that turned out to be a project of its own:
+
+- **Install from your browser.** Plug in the board, click a button, type your Wi-Fi. No toolchain needed. You'll want Chrome or Edge on a computer.
+- **Demo mode.** With nothing set up, every screen works on sample data.
+- **Your settings stay yours.** Before publishing, I went looking for holes and found a real one: any web page I visited could have quietly changed the board's settings and pointed it, along with my API key, at someone else's server. That's closed.
+
+You need the same board, a **Waveshare ESP32-S3-Touch-AMOLED-1.43**, and a USB-C cable.
+
+- **Install it:** [kanakjr.github.io/homebot-desk-companion](https://kanakjr.github.io/homebot-desk-companion/)
+- **Code:** [github.com/Kanakjr/homebot-desk-companion](https://github.com/Kanakjr/homebot-desk-companion)
+- **The full build log**, dead ends included: [JOURNEY.md](https://github.com/Kanakjr/homebot-desk-companion/blob/main/docs/JOURNEY.md)
+- **The tap study**, with every graph: [GESTURES.md](https://github.com/Kanakjr/homebot-desk-companion/blob/main/docs/GESTURES.md)
+
+I built it with Claude Code as a pair, so the thing hanging off my monitor can now tell me when the thing that built it needs me.
