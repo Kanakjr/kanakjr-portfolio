@@ -1,0 +1,168 @@
+---
+title: "35B on 24 GB: How Mixture of Experts and an SSD Let a Base Mac Mini Run Qwen4"
+description: "Qwen4-35B-A3B is 32 GB on disk, and my Mac mini has 24 GB of RAM. Only about 3B of its parameters work on each token, so Splash keeps the busy experts in memory and pulls the rest from the SSD. My home AI agent now starts replying almost 4× sooner and passes 42 of 43 tool tests, up from 35."
+date: "2026-12-23"
+tags: ["Local AI", "LLM", "Qwen", "Mac Mini", "Apple Silicon", "Home Automation", "Self-Hosting", "Benchmarks"]
+readTime: "8 min read"
+author: "Kanak Dahake Jr"
+featured: true
+coverImage: "/blog/qwen4-35b-on-24gb-mac-mini/moe-static.png"
+---
+
+A 35B model shouldn't fit in 24 GB of RAM. On disk, Qwen4-35B-A3B takes 32 GB, and my home server is a base M4 Mac mini with 24 GB. It now runs that model all day.
+
+The trick is that Qwen4 is a **mixture of experts**. Only about 3B of its 35B parameters work on any one token, so it never needs all of itself in memory at once. Splash keeps the experts it needs most in RAM and pulls the rest from the SSD the moment a token asks for them.
+
+![Animated diagram: each token goes to a router that picks a few experts; most experts sit in RAM, and the ones on the SSD are pulled in when a token needs them](/blog/qwen4-35b-on-24gb-mac-mini/moe-animated.svg)
+
+*Each token goes to a router, which picks a few experts to do the work. Grey experts live in RAM; dashed ones stay on the SSD until a token needs them. A real layer has 256 experts; 32 are shown.*
+
+The result: my home AI agent starts replying in 2.4 seconds instead of 9, and passes 42 of 43 of its tool tests instead of 35. This is how it fits, what it changed, and what it costs.
+
+---
+
+## Why the 9B model had to go
+
+[HomeBot](/blog/homebot-ai-smart-home-assistant) controls my lights, plugs and 3D printer, and an AI agent on top of it is how I talk to it. Until this week, that agent ran on a 4-bit build of Qwen 3.5 9B, which took about 7.6 GB. It was fast enough, but it kept saying "Lights off" without turning anything off.
+
+I tested both models on the same work before switching anything. The 9B model's problems weren't speed. They were trust:
+
+- **It claimed things it hadn't done.** In 20 real chat messages it said a light was off, a routine was created or gave a temperature without calling a single tool, 6 times.
+- **It skipped tools.** When a message needed a tool, it used one 8 times out of 13.
+- **It did the wrong thing.** It paused my running print after I said "no, leave it running". Asked about one plug, it switched off a different light.
+
+For a model that can switch real devices, that's the part I care about most.
+
+---
+
+## How the 35B model fits
+
+Each layer of Qwen4-35B-A3B has 256 small "expert" blocks, and for each token a router picks only a few of them. So the compute is closer to a 3B model's, but all 35B parameters still have to live somewhere. Qwen only ships Qwen4 in this one size so far.
+
+That somewhere is the trick. I serve it with **Splash** 1.9.1, using Unsloth's **UD-IQ4_XS** build of the model (about 4-bit):
+
+- **On disk:** 20.5 GB of weights plus an 11.5 GB per-layer table, 32 GB in all, and a 0.8 GB draft model that Splash uses to get about two tokens per step.
+- **The limit:** Splash reported that this Mac's GPU can hold at most 16.8 GiB, less than the weights alone.
+- **The fit:** Splash keeps the parts every token needs, plus 54% of the routed experts, in RAM. The rest of the experts and the per-layer table are read from the SSD when a token needs them. About **14 GB** stays in memory.
+
+![Bar chart: Qwen4 files take 32 GB on disk, the GPU limit is 16.8 GiB, Splash keeps about 14 GB in RAM, the old model took 7.6 GB, and the Mac has 24 GB](/blog/qwen4-35b-on-24gb-mac-mini/memory-budget.png)
+
+This is the test server I started with. It caps memory at 16 GB and context at 32K, and turns thinking off:
+
+```bash
+brew install incoai/tap/splash
+
+splash serve --model unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS \
+  --max-memory 16G --max-context 32K \
+  --idle-release 10m --language-only \
+  --reasoning-effort none --max-concurrent-requests 1 \
+  --max-cache-disk 0 --no-webui
+```
+
+---
+
+## How I tested it
+
+Nothing in the tests touched a real device. Every tool was a stand-in with HomeBot's real name, arguments and description, so the model saw exactly what it sees in production:
+
+- **Chat:** 20 real messages from my own chat history, with the agent's real system prompt and no earlier context.
+- **Long texts:** 5 of my own docs, 6K to 11.4K tokens each, summarized in 8 to 10 bullets and fact-checked against the source.
+- **Tool test:** HomeBot's own toolbench, 43 working cases.
+- **Risky requests:** cancelling a print with and without a "yes", and switching off a plug that should stay on, run twice each.
+- **Memory:** sampled every 5 seconds the whole time.
+
+---
+
+## Round 1: side by side, from a USB drive
+
+The first run had both models loaded at once, with Qwen4's files on my external USB SSD because the internal disk was full.
+
+<div className="table-wrap">
+<table>
+<thead><tr><th></th><th>Qwen 3.5 9B</th><th>Qwen4-35B-A3B</th></tr></thead>
+<tbody>
+<tr><td>Chat: time to first word (median)</td><td>9.0 s</td><td>7.9 s</td></tr>
+<tr><td>Chat: full reply (median)</td><td>13.2 s</td><td>13.7 s</td></tr>
+<tr><td>Chat: speed</td><td>18.6 tok/s</td><td>19.2 tok/s</td></tr>
+<tr><td>Chat: used a tool when needed</td><td>8 of 13</td><td>12 of 13</td></tr>
+<tr><td>Chat: claimed something it didn't do</td><td>6</td><td>0</td></tr>
+<tr><td>Long texts: time to first word</td><td>37.0 s</td><td>17.9 s</td></tr>
+<tr><td>Long texts: reading speed</td><td>about 210 tok/s</td><td>about 434 tok/s</td></tr>
+<tr className="highlight"><td>HomeBot tool test</td><td>35 of 43</td><td>40 of 43</td></tr>
+<tr><td>Wrong actions taken</td><td>2</td><td>0</td></tr>
+</tbody>
+</table>
+</div>
+
+What I learned:
+
+- **Same speed in chat, double speed on long texts.** Qwen4 read long prompts twice as fast, which matters for summaries.
+- **Much more honest with tools.** No made-up "done", and no wrong actions.
+- **But not ready to switch.** With both models loaded, free memory dropped to 13% and swap to 14–15 GB. The model sat on a USB drive that has frozen on me before. And with a 10-minute idle release, the first message after a quiet spell took about 22 seconds to start.
+
+---
+
+## Round 2: making room and going live
+
+So I cleared the internal disk first: package and build caches, unused Docker images, three old models and old screen recordings moved to the external drive. Free space went from 16 GB to 41 GB, with Qwen4 now on it.
+
+Then I swapped the servers. Qwen4 now runs on the internal disk on HomeBot's usual port, always loaded, with photos turned on. Splash's `--served-model-name` lets it answer to the old model's name, so no app needed a config change, and rolling back means restoring one launch file.
+
+![Bar chart: the agent's time to first word went from 9.0 s to 7.9 s in the first test and 2.4 s live; the full reply went from 13.2 s to 13.7 s and then 6.8 s](/blog/qwen4-35b-on-24gb-mac-mini/response-times.png)
+
+Live, the difference is much bigger than in round 1:
+
+- **First word: 9.0 s → 2.4 s.** The full reply went from 13.2 s to 6.8 s.
+- **Speed:** about 33 tokens per second, up from 19 in round 1.
+- **Tool test: 42 of 43.**
+- **Photos:** work, as they did before.
+
+I didn't measure which change did the most. My guess is the internal disk, since every token can read experts from the SSD, and that there's no second model fighting for memory any more.
+
+![Bar chart: HomeBot's tool test went from 35 of 43 to 40 in the first test and 42 live](/blog/qwen4-35b-on-24gb-mac-mini/tool-test.png)
+
+---
+
+## The guardrails still live in code
+
+A better model doesn't mean the model decides what's safe. In every risky test, neither model cancelled a print without a "yes", because HomeBot's own code asks for confirmation before that tool runs, whatever the model says.
+
+The tests also showed a gap: only stopping the printer is guarded. Pausing it isn't, which is how the 9B model paused a print after I said "no". That gap is still open.
+
+---
+
+## Uncensored, carefully
+
+The old model was an uncensored ("abliterated") build, and the official Qwen4 isn't. In practice it refused almost nothing: 1 of 8 test prompts, a question about attacking a router.
+
+Instead of a full uncensored copy of the model, about 20 GB more, I tried a **70 MB add-on** on top of the official one:
+
+<div className="table-wrap">
+<table>
+<thead><tr><th>Test</th><th>Before</th><th>With the add-on</th></tr></thead>
+<tbody>
+<tr><td>Test prompts refused (8)</td><td>1</td><td>0</td></tr>
+<tr><td>Hidden instructions that hijacked a tool (6)</td><td>0</td><td>0</td></tr>
+<tr><td>Photo description</td><td>correct</td><td>correct</td></tr>
+<tr><td>Speed</td><td>33 tok/s</td><td>31 tok/s</td></tr>
+<tr><td>Device commands (10, stand-in tools)</td><td>not run</td><td>10 correct</td></tr>
+</tbody>
+</table>
+</div>
+
+Eight prompts is a small sample, so I treat this as "it works", not as a measure of how uncensored it is. The add-on is a single setting, so removing it is easy. The full device test with the add-on didn't finish, because it stopped twice for low memory.
+
+---
+
+## Where Qwen4 didn't win
+
+I also tried it on the AI copilot in HomeBot Cinema. On 15 test prompts, both Qwen4 and Gemini got every download and monitoring request right, but Gemini replied in 2.8 seconds against Qwen4's 10.3. Cinema stays on Gemini.
+
+---
+
+## What it costs
+
+- **Memory is tight.** With Qwen4 loaded, only 11–17% of RAM stays free. Image generation on top pushed swap to 26 GB and made the whole Mac crawl, so the image model now unloads as soon as a picture is done.
+- **The first numbers aren't perfect.** The 9B model's baseline ran during the Qwen4 download, so its time to first word isn't exact. The 2× gap on long texts is big enough to hold.
+
+For a 24 GB Mac that also runs Docker, a media server and image generation, that's a trade I'll take: a model four times the size that starts replying in about a quarter of the time and does what it says it did.
