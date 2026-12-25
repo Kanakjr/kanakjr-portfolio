@@ -1,0 +1,140 @@
+---
+title: "How I Turned 14 Months of Google Timeline Into a Travel Reel"
+description: "My phone had been keeping a travel diary all year. Here's how Google Timeline, my own Instagram and Claude turned it into a 2:57 map reel, and how you can make yours."
+date: "2026-12-25"
+tags: ["Claude Code", "Google Timeline", "Travel", "Video", "Maps", "Instagram", "AI", "How-To"]
+readTime: "5 min read"
+author: "Kanak Dahake Jr"
+featured: true
+coverImage: "/blog/google-timeline-travel-reel/hero.png"
+---
+
+![Illustration: a dotted globe with yellow travel routes and four taped polaroids, next to the words 14 months, 41,591 km, one reel](/blog/google-timeline-travel-reel/hero.png)
+
+My 2026 travel wrap opens with me walking up to my desk and typing one line: *"Claude, make me my 2026 wrap."* Then a map takes over, and 14 months go by in just under three minutes. 12 trips, 105 photos, 41,591 km. That's once around the Earth, and then some.
+
+So, how do you make one? The nice surprise is that you may have done the hard part already. If your phone has been in your pocket all year, it may have been writing your travel diary the whole time.
+
+---
+
+## My phone kept a diary
+
+If Google Maps Timeline is on, your phone quietly notes where you went, when, and roughly how: flight, car, train, walk. You can export all of it as one file.
+
+- **Android:** Settings → Location → Location services → Timeline → **Export Timeline data**
+- **iPhone:** Google Maps → your Timeline → the ⋯ menu → Location and privacy settings → **Export Timeline data**
+
+As diaries go, it's a terrible read. Mine was 56 MB, with about 12,000 entries and not one mention of the food. So I gave it to Claude Code on my Mac and asked for something a human could enjoy: a list of my trips.
+
+![Illustration: a long, messy timeline.json file turns into four neat trip tickets for Kuari Pass, Dubai, Vietnam, and Varanasi to Sikkim](/blog/google-timeline-travel-reel/diary.png)
+
+It found 20. I picked by number, like ordering from a menu, and 12 made the film. The kilometre counter still counts them all.
+
+---
+
+## Google has a wild imagination
+
+The diary knows *where* you were. *How* you got there is sometimes a guess, and the guesses are wonderful.
+
+![Illustration: what Google thought I was doing versus what I was doing. A bicycle was a safari jeep, a car was a night bus, another car was a motorbike, and a 0 km trip was a whole flight](/blog/google-timeline-travel-reel/google-guesses.png)
+
+According to Google, I went on safari by bicycle. I'd like to meet the person who does that.
+
+So read your trip list before you trust it. You were there, and Google was only guessing.
+
+---
+
+## Every photo finds its place
+
+A route on its own is just a line. The photos make it a trip.
+
+If a photo still has its geotag, it can go straight to its spot on the map. Many don't, because chat and social apps tend to strip it. Most of my first batch had been through WhatsApp, so the location was long gone.
+
+Luckily, **the time is enough**. If the Timeline knows where my phone was at 4:10 pm, it knows where the 4:10 pm photo was taken.
+
+![Illustration: a polaroid marked 4:10 pm drops onto the 4:10 pm point of a yellow route on a map, with the words same minute, same place](/blog/google-timeline-travel-reel/time-match.png)
+
+---
+
+## Bringing my Instagram photos home
+
+My best shots, the edited ones from my Fujifilm, were living on Instagram. So we staged a small migration.
+
+![Illustration: polaroids with little legs walk out of a phone and along a dotted path to a yellow suitcase labelled My Photos, with luggage tags VET and SKM](/blog/google-timeline-travel-reel/instagram-migration.png)
+
+Without logging in, a download tool got 23 posts and then met a closed door. I wasn't going to hand a script my password, so I signed in myself, in a normal browser window, and Claude collected my photos as my profile scrolled by. 37 posts and 13 story highlights came home.
+
+My odd habit of naming highlights like airport codes finally paid off, too. VET is Vietnam, SKM is Sikkim, UAE is Dubai. The luggage was already labelled.
+
+For your own, start with Instagram's official **export your information** option in the settings. It's the easier road. Either way, stick to your own account.
+
+---
+
+## Then it became a film
+
+This is where the map, the routes and the photos meet. Every stop gets its polaroids, every big moment gets a stamp, and a little counter keeps adding up the kilometres.
+
+![Five frames from the reel in phone frames: polaroids over a map of Dubai, the Hampta Pass trek, a cruise ticket stamp at Ha Long Bay, the route up to Gurudongmar Lake, and a globe with a plane circling it](/blog/google-timeline-travel-reel/reel-moments.png)
+
+Look closely at Hampta Pass. The camp dog made the cut, and so did the sheep, filed under "Traffic jam".
+
+Of course it wasn't perfect in one go. We went back and forth on it like any edit, and for a while the camera kept reaching Dubai before the plane did.
+
+---
+
+## Meet the crew
+
+A skill is a folder of instructions and scripts that Claude Code opens when a job needs it. Think of it as a colleague's notes from last time. Three of them worked on this reel. The fourth, **album-to-reel**, is the older sibling from an earlier trip.
+
+![Illustration: an open passport with four stamps, one for each skill: timeline-to-reel for routes, camera and cuts on the beat, instagram-media for sorting my posts and stories by date, album-to-reel for picking the best shots from an album, and google-photos for delivering the film to my phone](/blog/google-timeline-travel-reel/skill-stamps.png)
+
+Here's how it all fits together:
+
+![Diagram: a Google Timeline export, trip photos and my own Instagram go in; Claude lists trips, matches photos, lays out stills and bakes the map, while I pick the trips and the look; a 2:57 vertical reel comes out](/blog/google-timeline-travel-reel/pipeline.png)
+
+For the curious: **MapLibre** with free OpenFreeMap tiles draws the map, **HyperFrames** adds the polaroids, stamps and counters, and **ffmpeg** joins it all to the song. It comes to 5,310 frames, and I didn't have to place a single one by hand.
+
+---
+
+## Make your own
+
+You need your export, a folder of photos, a song you love and Claude Code. Paste this to start:
+
+```text
+Here's my Google Timeline export and a folder of trip photos.
+
+1. List my trips this year as plain text: month, places, how I travelled.
+   Flag anything that looks wrong. Never print coordinates.
+2. Wait while I pick the trips.
+3. Match photos to stops by geotag, or by time if there isn't one.
+4. Show me still frames of the look before you render anything.
+5. Then make a vertical map reel under 3 minutes, cut to my song.
+
+Keep my home area out of it, and show months, not exact dates.
+```
+
+Three things that will save you an evening:
+
+- **Ask for stills first.** Saying "no, not that map" to a picture takes seconds. A full map takes 15 minutes or more to draw.
+- **Slow down.** I tried quick bursts of photos and calm polaroids. Calm won easily, because you can actually see the photos.
+- **Be picky.** Choosing the trips and the look is your job. That's what turns a data export into your story.
+
+---
+
+## Before you post it
+
+A Timeline export is one of the most personal files you own, so treat it like your house keys.
+
+![Illustration of three rules: keep home foggy and show the city, never the street; show months, not dates; and drop the hidden GPS tag that videos can carry](/blog/google-timeline-travel-reel/before-you-post.png)
+
+My raw file stays on my Mac, and the map only ever shows a city for home. The sneaky one is the third. My intro was filmed on a phone, and its hidden location tag followed it into the finished film. The final version has it stripped out. Check yours.
+
+---
+
+## Where to next?
+
+![The last frame of the reel: a wall of photos from the whole year, with the words Where to next, 41,591 km, 14 months, 105 photos](/blog/google-timeline-travel-reel/photo-wall.png)
+
+That's the last shot of the reel: the whole year on one wall. I don't have an answer to the question yet, but my phone will be taking notes.
+
+*The reel is on [my Instagram](https://www.instagram.com/kanak_jr/). If you make one from your own Timeline, tag me. I'd love to see it.*
